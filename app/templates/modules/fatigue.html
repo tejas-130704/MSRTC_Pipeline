@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Driver Fatigue — MSRTC{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-slate-800">Driver Fatigue & Drowsiness Detection</h1>
+  <p class="text-slate-500 text-sm mt-1">Live camera feed with real-time EAR/MAR analysis via MediaPipe Face Mesh.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Camera Feed -->
+  <div class="lg:col-span-2 space-y-4">
+    <div class="card p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-700">Live Camera Feed</h2>
+        <div class="flex items-center gap-2">
+          <div class="w-2 h-2 rounded-full bg-slate-300" id="statusDot"></div>
+          <span class="text-xs text-slate-500" id="streamStatus">Offline</span>
+        </div>
+      </div>
+      <div class="bg-slate-900 rounded-lg overflow-hidden aspect-video flex items-center justify-center relative">
+        <img id="streamImg" src="" class="w-full h-full object-contain hidden" alt="Live feed"/>
+        <div id="placeholder" class="text-center">
+          <svg class="w-12 h-12 mx-auto text-slate-600 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.069A1 1 0 0121 8.82v6.36a1 1 0 01-1.447.893L15 14M3 8a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/></svg>
+          <p class="text-slate-500 text-sm">Stream not started</p>
+        </div>
+        <!-- Alert Banner -->
+        <div id="alertBanner" class="hidden absolute top-0 left-0 right-0 bg-red-600 text-white text-center py-2 text-sm font-bold tracking-wide">
+          ⚠ DROWSINESS ALERT
+        </div>
+      </div>
+      <div class="flex gap-2 mt-3">
+        <button class="btn-primary" id="startBtn" onclick="startStream()">▶ Start Camera</button>
+        <button class="btn-secondary hidden" id="stopBtn" onclick="stopStream()">■ Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Panel -->
+  <div class="space-y-4">
+    <!-- Fatigue Status -->
+    <div class="card p-4">
+      <h2 class="text-sm font-semibold text-slate-700 mb-3">Fatigue Status</h2>
+      <div class="space-y-3">
+        <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+          <span class="text-xs font-medium text-slate-600">Overall Status</span>
+          <span class="text-sm font-bold text-green-600" id="overallStatus">ALERT</span>
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+          <span class="text-xs text-slate-600">Drowsiness State</span>
+          <span class="badge-done" id="drowsyBadge">Normal</span>
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-lg bg-slate-50">
+          <span class="text-xs text-slate-600">Yawn State</span>
+          <span class="badge-done" id="yawnBadge">Normal</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="card p-4">
+      <h2 class="text-sm font-semibold text-slate-700 mb-3">Live Metrics</h2>
+      <div class="space-y-3">
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-xs text-slate-500">Eye Aspect Ratio (EAR)</span>
+            <span class="text-xs font-mono font-bold text-slate-700" id="earVal">—</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill bg-blue-500" id="earBar" style="width:60%"></div></div>
+          <p class="text-xs text-slate-400 mt-0.5">Threshold: 0.25</p>
+        </div>
+        <div>
+          <div class="flex justify-between mb-1">
+            <span class="text-xs text-slate-500">Mouth Aspect Ratio (MAR)</span>
+            <span class="text-xs font-mono font-bold text-slate-700" id="marVal">—</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill bg-yellow-400" id="marBar" style="width:20%"></div></div>
+          <p class="text-xs text-slate-400 mt-0.5">Threshold: 0.60</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Counters -->
+    <div class="card p-4">
+      <h2 class="text-sm font-semibold text-slate-700 mb-3">Session Counts</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-red-50 rounded-lg p-3 text-center">
+          <p class="text-2xl font-bold text-red-600" id="drowsyCount">0</p>
+          <p class="text-xs text-red-500 mt-0.5">Drowsy Events</p>
+        </div>
+        <div class="bg-yellow-50 rounded-lg p-3 text-center">
+          <p class="text-2xl font-bold text-yellow-600" id="yawnCount">0</p>
+          <p class="text-xs text-yellow-600 mt-0.5">Yawn Events</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let statusPoll = null;
+let streaming = false;
+
+function startStream() {
+  fetch('/fatigue/start', { method: 'POST' }).then(r => r.json()).then(d => {
+    if (d.status === 'started' || d.status === 'already_running') {
+      streaming = true;
+      const img = document.getElementById('streamImg');
+      img.src = '/fatigue/stream?' + Date.now();
+      img.classList.remove('hidden');
+      document.getElementById('placeholder').classList.add('hidden');
+      document.getElementById('startBtn').classList.add('hidden');
+      document.getElementById('stopBtn').classList.remove('hidden');
+      document.getElementById('statusDot').className = 'w-2 h-2 rounded-full bg-green-400 animate-pulse';
+      document.getElementById('streamStatus').textContent = 'Live';
+      statusPoll = setInterval(pollStatus, 1000);
+    }
+  });
+}
+
+function stopStream() {
+  fetch('/fatigue/stop', { method: 'POST' });
+  clearInterval(statusPoll);
+  streaming = false;
+  document.getElementById('streamImg').classList.add('hidden');
+  document.getElementById('placeholder').classList.remove('hidden');
+  document.getElementById('startBtn').classList.remove('hidden');
+  document.getElementById('stopBtn').classList.add('hidden');
+  document.getElementById('statusDot').className = 'w-2 h-2 rounded-full bg-slate-300';
+  document.getElementById('streamStatus').textContent = 'Offline';
+  document.getElementById('alertBanner').classList.add('hidden');
+}
+
+function pollStatus() {
+  fetch('/fatigue/status_json').then(r => r.json()).then(d => {
+    if (!d.active && streaming) { stopStream(); return; }
+
+    const ear = d.ear || 0;
+    const mar = d.mar || 0;
+    document.getElementById('earVal').textContent = ear.toFixed(3);
+    document.getElementById('marVal').textContent = mar.toFixed(3);
+    document.getElementById('earBar').style.width = Math.min(ear * 200, 100) + '%';
+    document.getElementById('earBar').className = `progress-fill ${ear < 0.25 ? 'bg-red-500' : 'bg-blue-500'}`;
+    document.getElementById('marBar').style.width = Math.min(mar * 100, 100) + '%';
+    document.getElementById('marBar').className = `progress-fill ${mar > 0.60 ? 'bg-yellow-500' : 'bg-yellow-300'}`;
+
+    const drowsy = d.drowsy;
+    const yawn = d.yawn;
+    document.getElementById('drowsyBadge').className = drowsy ? 'badge-error' : 'badge-done';
+    document.getElementById('drowsyBadge').textContent = drowsy ? 'DROWSY' : 'Normal';
+    document.getElementById('yawnBadge').className = yawn ? 'badge-pending' : 'badge-done';
+    document.getElementById('yawnBadge').textContent = yawn ? 'YAWNING' : 'Normal';
+    document.getElementById('drowsyCount').textContent = d.drowsy_count || 0;
+    document.getElementById('yawnCount').textContent = d.yawn_count || 0;
+
+    const alert = document.getElementById('alertBanner');
+    const overall = document.getElementById('overallStatus');
+    if (drowsy) {
+      alert.classList.remove('hidden');
+      alert.textContent = '⚠ DROWSINESS ALERT';
+      overall.textContent = 'DROWSY';
+      overall.className = 'text-sm font-bold text-red-600';
+    } else if (yawn) {
+      alert.classList.remove('hidden');
+      alert.textContent = '⚠ YAWN DETECTED';
+      alert.className = 'hidden absolute top-0 left-0 right-0 bg-yellow-500 text-white text-center py-2 text-sm font-bold';
+      overall.textContent = 'YAWNING';
+      overall.className = 'text-sm font-bold text-yellow-600';
+    } else if (d.found === false) {
+      alert.classList.add('hidden');
+      overall.textContent = 'No Face';
+      overall.className = 'text-sm font-bold text-slate-400';
+    } else {
+      alert.classList.add('hidden');
+      overall.textContent = 'ALERT';
+      overall.className = 'text-sm font-bold text-green-600';
+    }
+  }).catch(() => {});
+}
+</script>
+{% endblock %}

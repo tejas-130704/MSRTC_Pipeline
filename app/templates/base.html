@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}MSRTC AI Platform{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            msrtc: { 50:'#eff6ff', 100:'#dbeafe', 600:'#2563eb', 700:'#1d4ed8', 800:'#1e40af', 900:'#1e3a8a' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; }
+    .sidebar-link { @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-msrtc-50 hover:text-msrtc-700 transition-colors; }
+    .sidebar-link.active { @apply bg-msrtc-600 text-white hover:bg-msrtc-700 hover:text-white; }
+    .card { @apply bg-white rounded-xl border border-slate-200 shadow-sm; }
+    .btn-primary { @apply bg-msrtc-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-msrtc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+    .btn-secondary { @apply bg-white text-slate-700 border border-slate-300 px-4 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors; }
+    .badge-pending   { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800; }
+    .badge-processing{ @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800; }
+    .badge-done      { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800; }
+    .badge-error     { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800; }
+    .progress-bar { @apply w-full bg-slate-200 rounded-full h-2; }
+    .progress-fill { @apply h-2 rounded-full transition-all duration-500; }
+    .upload-zone { @apply border-2 border-dashed border-slate-300 rounded-xl p-8 text-center cursor-pointer hover:border-msrtc-400 hover:bg-msrtc-50 transition-colors; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+<!-- Top Navbar -->
+<nav class="fixed top-0 left-0 right-0 z-50 bg-white border-b border-slate-200 h-14 flex items-center px-4 gap-4">
+  <button id="sidebarToggle" class="text-slate-500 hover:text-slate-800 lg:hidden">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="flex items-center gap-2">
+    <div class="w-8 h-8 bg-msrtc-600 rounded-lg flex items-center justify-center">
+      <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+    </div>
+    <span class="font-bold text-msrtc-800 text-sm tracking-tight">MSRTC AI Platform</span>
+  </div>
+  <div class="ml-auto flex items-center gap-3 text-xs text-slate-500">
+    <span class="hidden sm:block">Maharashtra State Road Transport Corporation</span>
+    <div class="w-2 h-2 bg-green-400 rounded-full"></div>
+    <span>System Online</span>
+  </div>
+</nav>
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed top-14 left-0 bottom-0 w-56 bg-white border-r border-slate-200 z-40 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 overflow-y-auto">
+  <div class="p-3 space-y-1">
+    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 py-2">Overview</p>
+    <a href="/" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      Dashboard
+    </a>
+    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 py-2 mt-3">Modules</p>
+    <a href="/ticket/" class="sidebar-link {% if '/ticket' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Ticket Leakage
+    </a>
+    <a href="/fatigue/" class="sidebar-link {% if '/fatigue' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+      Driver Fatigue
+    </a>
+    <a href="/inspection/" class="sidebar-link {% if '/inspection' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+      Bus Inspection
+    </a>
+    <a href="/tracking/" class="sidebar-link {% if '/tracking' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+      Bus Tracking
+    </a>
+    <a href="/parking/" class="sidebar-link {% if '/parking' in request.path %}active{% endif %}">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      Illegal Parking
+    </a>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="lg:ml-56 pt-14 min-h-screen">
+  <div class="p-6">
+    {% block content %}{% endblock %}
+  </div>
+</main>
+
+<script>
+  document.getElementById('sidebarToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('-translate-x-full');
+  });
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

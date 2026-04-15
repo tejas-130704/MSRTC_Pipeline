@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — MSRTC AI Platform{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-slate-800">Operations Dashboard</h1>
+  <p class="text-slate-500 text-sm mt-1">Maharashtra State Road Transport Corporation — AI Monitoring Platform</p>
+</div>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="card p-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-xs text-slate-500 font-medium">Active Buses</p>
+        <p class="text-2xl font-bold text-slate-800 mt-1">247</p>
+        <p class="text-xs text-green-600 mt-1">↑ 12 from yesterday</p>
+      </div>
+      <div class="w-9 h-9 bg-blue-100 rounded-lg flex items-center justify-center">
+        <svg class="w-5 h-5 text-msrtc-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="card p-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-xs text-slate-500 font-medium">Revenue Leakage</p>
+        <p class="text-2xl font-bold text-red-600 mt-1">₹1.2L</p>
+        <p class="text-xs text-red-500 mt-1">↑ 8% this week</p>
+      </div>
+      <div class="w-9 h-9 bg-red-100 rounded-lg flex items-center justify-center">
+        <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="card p-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-xs text-slate-500 font-medium">Fatigue Alerts</p>
+        <p class="text-2xl font-bold text-yellow-600 mt-1">14</p>
+        <p class="text-xs text-yellow-600 mt-1">↓ 3 from last week</p>
+      </div>
+      <div class="w-9 h-9 bg-yellow-100 rounded-lg flex items-center justify-center">
+        <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7"/></svg>
+      </div>
+    </div>
+  </div>
+  <div class="card p-4">
+    <div class="flex items-start justify-between">
+      <div>
+        <p class="text-xs text-slate-500 font-medium">Inspections Today</p>
+        <p class="text-2xl font-bold text-slate-800 mt-1">38</p>
+        <p class="text-xs text-slate-500 mt-1">6 defects found</p>
+      </div>
+      <div class="w-9 h-9 bg-green-100 rounded-lg flex items-center justify-center">
+        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+  <!-- Revenue Leakage Trend -->
+  <div class="card p-4 lg:col-span-2">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-semibold text-slate-700">Revenue Leakage Trend</h2>
+      <span class="text-xs text-slate-400">Last 7 days</span>
+    </div>
+    <canvas id="revenueChart" height="160"></canvas>
+  </div>
+  <!-- Passenger Anomalies -->
+  <div class="card p-4">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-semibold text-slate-700">Passenger Anomalies</h2>
+      <span class="text-xs text-slate-400">By route</span>
+    </div>
+    <canvas id="passengerChart" height="160"></canvas>
+  </div>
+</div>
+
+<!-- Accident Stats + Module Tiles -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+  <div class="card p-4">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-sm font-semibold text-slate-700">Accident Statistics</h2>
+      <span class="text-xs text-slate-400">Monthly</span>
+    </div>
+    <canvas id="accidentChart" height="160"></canvas>
+  </div>
+
+  <!-- Quick Access Modules -->
+  <div class="lg:col-span-2 grid grid-cols-2 gap-4">
+    {% set modules = [
+      ('/ticket/', 'Ticket Leakage', 'Detect revenue loss via passenger count AI', '#2563eb'),
+      ('/fatigue/', 'Driver Fatigue', 'Real-time drowsiness detection via camera', '#d97706'),
+      ('/inspection/', 'Bus Inspection', 'Automated defect detection with SAM3', '#16a34a'),
+      ('/tracking/', 'Yard Tracking', 'Live bus location and status monitoring', '#7c3aed'),
+    ] %}
+    {% for url, title, desc, color in modules %}
+    <a href="{{ url }}" class="card p-4 hover:shadow-md transition-shadow group block">
+      <div class="w-8 h-8 rounded-lg mb-3" style="background: {{ color }}20"></div>
+      <h3 class="text-sm font-semibold text-slate-800 group-hover:text-msrtc-700">{{ title }}</h3>
+      <p class="text-xs text-slate-500 mt-1">{{ desc }}</p>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const FONT = { family: 'Segoe UI, system-ui, sans-serif', size: 11 };
+const GRID = { color: '#f1f5f9' };
+
+// Revenue Leakage
+new Chart(document.getElementById('revenueChart'), {
+  type: 'line',
+  data: {
+    labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+    datasets: [{
+      label: '₹ Leakage (thousands)',
+      data: [14, 18, 12, 22, 17, 25, 19],
+      borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.07)',
+      tension: 0.4, fill: true, pointRadius: 3, borderWidth: 2
+    }]
+  },
+  options: { plugins:{legend:{labels:{font:FONT}}}, scales:{x:{grid:GRID,ticks:{font:FONT}},y:{grid:GRID,ticks:{font:FONT}}}, responsive:true, maintainAspectRatio:false }
+});
+
+// Passenger Anomalies
+new Chart(document.getElementById('passengerChart'), {
+  type: 'bar',
+  data: {
+    labels: ['R-01','R-04','R-07','R-12','R-19'],
+    datasets: [{ label: 'Anomalies', data: [8, 14, 6, 11, 9],
+      backgroundColor: ['#dbeafe','#bfdbfe','#93c5fd','#60a5fa','#3b82f6'], borderRadius: 4 }]
+  },
+  options: { plugins:{legend:{display:false}}, scales:{x:{grid:{display:false},ticks:{font:FONT}},y:{grid:GRID,ticks:{font:FONT}}}, responsive:true, maintainAspectRatio:false }
+});
+
+// Accident Chart
+new Chart(document.getElementById('accidentChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Oct','Nov','Dec','Jan','Feb','Mar'],
+    datasets: [
+      { label: 'Minor', data: [12,9,15,11,8,13], backgroundColor:'#fde68a', borderRadius:3 },
+      { label: 'Major', data: [3,2,4,2,1,3], backgroundColor:'#fca5a5', borderRadius:3 }
+    ]
+  },
+  options: { plugins:{legend:{labels:{font:FONT}}}, scales:{x:{stacked:true,grid:{display:false},ticks:{font:FONT}},y:{stacked:true,grid:GRID,ticks:{font:FONT}}}, responsive:true, maintainAspectRatio:false }
+});
+</script>
+{% endblock %}
